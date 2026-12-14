@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "jaf",
+  "version": "${version}",
+  "name": "JAF",
+  "description": "JAF: one key presses several hotbar slots, LMB/RMB clicks, repeats and delays.",
+  "authors": ["JAF"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.jaf.JafMod"]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": ">=26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
