@@ -71,6 +71,37 @@ public final class JafMod implements ClientModInitializer {
 								})))));
 	}
 
+	// In 26.3 the current screen lives in mc.gui (field "screen"), not in Minecraft itself.
+	private static java.lang.reflect.Field screenField;
+	private static boolean screenFieldSearched;
+
+	private static boolean hasScreen(Minecraft mc) {
+		Object gui = mc.gui;
+		if (gui == null) {
+			return false;
+		}
+		if (!screenFieldSearched) {
+			screenFieldSearched = true;
+			for (Class<?> c = gui.getClass(); c != null && screenField == null; c = c.getSuperclass()) {
+				try {
+					java.lang.reflect.Field f = c.getDeclaredField("screen");
+					f.setAccessible(true);
+					screenField = f;
+				} catch (ReflectiveOperationException | RuntimeException ignored) {
+					// try the superclass
+				}
+			}
+			if (screenField == null) {
+				LOGGER.error("Could not find Gui.screen, menus will not be detected");
+			}
+		}
+		try {
+			return screenField != null && screenField.get(gui) != null;
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			return false;
+		}
+	}
+
 	private static boolean down(int keyCode) {
 		return keyCode >= 0 && InputConstants.isKeyDown(keyCode);
 	}
@@ -79,7 +110,7 @@ public final class JafMod implements ClientModInitializer {
 		// Shift + \ opens the JAF menu.
 		boolean combo = (down(InputConstants.KEY_LSHIFT) || down(InputConstants.KEY_RSHIFT)) && down(KEY_BACKSLASH);
 
-		if (combo && !menuComboWasDown && mc.screen == null && mc.player != null) {
+		if (combo && !menuComboWasDown && !hasScreen(mc) && mc.player != null) {
 			RUNNER.cancel(mc);
 			mc.gui.setScreen(new JafScreen());
 		}
@@ -87,7 +118,7 @@ public final class JafMod implements ClientModInitializer {
 		menuComboWasDown = combo;
 
 		List<MacroConfig.Macro> list = MacroConfig.macros();
-		boolean inGame = mc.player != null && mc.level != null && mc.screen == null;
+		boolean inGame = mc.player != null && mc.level != null && !hasScreen(mc);
 
 		if (!inGame) {
 			// Never click or switch slots while a menu / chat is open or when not in a world.
